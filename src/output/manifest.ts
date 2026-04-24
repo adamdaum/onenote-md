@@ -35,6 +35,15 @@ export async function writeManifest(outDir: string, manifest: ExportManifest): P
   await writeFile(path.join(outDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
 }
 
+export function findManifestEntry(manifest: ExportManifest, pageId: string): ExportManifestEntry | undefined {
+  return manifest.entries.find((entry) => entry.pageId === pageId);
+}
+
+export function isManifestEntryCurrent(entry: ExportManifestEntry | undefined, modified?: string): boolean {
+  if (!entry) return false;
+  return (entry.modified ?? '') === (modified ?? '');
+}
+
 export function upsertManifestEntry(manifest: ExportManifest, entry: ExportManifestEntry): ExportManifest {
   const entries = manifest.entries.filter((existing) => existing.pageId !== entry.pageId);
   entries.push(entry);

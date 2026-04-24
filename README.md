@@ -7,7 +7,7 @@ Current status:
 - Local HTML-to-Markdown converter prototype works.
 - Microsoft Graph delegated auth is scaffolded.
 - `list notebooks`, `list sections`, and `list pages` are implemented.
-- Graph export to Markdown is implemented for notebooks/sections/pages. Image/resource asset download is implemented on a best-effort basis. Incremental sync is the next milestone.
+- Graph export to Markdown is implemented for notebooks/sections/pages. Image/resource asset download is implemented on a best-effort basis. Incremental sync skips unchanged pages using `manifest.json`.
 
 ## Install
 
@@ -63,6 +63,8 @@ node dist/cli.js list notebooks
 node dist/cli.js export --out ./exports/onenote --preset gbrain
 node dist/cli.js export --notebook "Personal" --out ./exports/onenote --preset gbrain
 node dist/cli.js export --section-id "<section-id>" --out ./exports/onenote --preset gbrain
+node dist/cli.js sync --out ./exports/onenote --preset gbrain
+node dist/cli.js export --out ./exports/onenote --preset gbrain --force
 node dist/cli.js export --out ./exports/onenote --preset gbrain --no-assets
 ```
 
@@ -72,11 +74,11 @@ Smoke-test one page without writing files:
 node dist/cli.js export --out ./exports/onenote --preset gbrain --limit 1 --dry-run
 ```
 
-Export writes a `manifest.json` alongside the Markdown tree.
+Export writes a `manifest.json` alongside the Markdown tree. Re-running `export` or `sync` skips pages whose OneNote `lastModifiedDateTime` matches the manifest. Use `--force` to re-export unchanged pages.
 
 ## Planned next work
 
-- Incremental sync/skip unchanged pages.
+- Delete/move detection for pages removed or relocated in OneNote.
 - Broader asset handling for embedded files and edge-case OneNote resource URLs.
 - Better filtering by notebook/section name.
 - GBrain/OpenClaw import docs and skill wrapper.

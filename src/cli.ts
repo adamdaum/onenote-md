@@ -18,6 +18,7 @@ program.addCommand(makeAuthCommand());
 program.addCommand(makeConvertCommand());
 program.addCommand(makeListCommand());
 program.addCommand(makeExportCommand());
+program.addCommand(makeExportCommand('sync'));
 
 program.parseAsync(process.argv).catch((error: unknown) => {
   console.error(error instanceof Error ? error.message : String(error));

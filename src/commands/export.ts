@@ -9,7 +9,7 @@ import { listNotebookSections, listNotebooks, listSectionPages } from '../graph/
 import { getPageHtml } from '../graph/pageContent.js';
 import { downloadGraphResource } from '../graph/resources.js';
 import { writeAsset } from '../output/assets.js';
-import { readManifest, upsertManifestEntry, writeManifest } from '../output/manifest.js';
+import { findManifestEntry, isManifestEntryCurrent, readManifest, upsertManifestEntry, writeManifest } from '../output/manifest.js';
 import { writeMarkdownPage } from '../output/writeMarkdownTree.js';
 
 interface ExportOptions {
@@ -21,6 +21,7 @@ interface ExportOptions {
   limit?: string;
   dryRun?: boolean;
   includeAssets?: boolean;
+  force?: boolean;
 }
 
 interface PendingAsset {
@@ -29,9 +30,9 @@ interface PendingAsset {
   filename: string;
 }
 
-export function makeExportCommand(): Command {
-  return new Command('export')
-    .description('Export OneNote pages to Markdown via Microsoft Graph.')
+export function makeExportCommand(name = 'export'): Command {
+  return new Command(name)
+    .description(name === 'sync' ? 'Incrementally sync OneNote pages to Markdown via Microsoft Graph.' : 'Export OneNote pages to Markdown via Microsoft Graph.')
     .requiredOption('--out <dir>', 'Output directory')
     .option('--notebook <name>', 'Notebook display name to export')
     .option('--notebook-id <id>', 'Notebook ID to export')
@@ -40,6 +41,7 @@ export function makeExportCommand(): Command {
     .option('--limit <count>', 'Maximum pages to export; useful for smoke tests')
     .option('--dry-run', 'List what would be exported without fetching page HTML or writing files')
     .option('--no-assets', 'Do not download OneNote image/resource assets')
+    .option('--force', 'Re-export pages even if manifest says they are unchanged')
     .action(async (options: ExportOptions) => {
       const outDir = options.out;
       if (!outDir) throw new Error('Missing --out <dir>.');
@@ -53,8 +55,10 @@ export function makeExportCommand(): Command {
       let exportedManifest = manifest;
       let exported = 0;
       let considered = 0;
+      let selected = 0;
       let assetCount = 0;
       let skippedAssetCount = 0;
+      let unchanged = 0;
 
       const notebooks = await selectNotebooks(graph, options);
       for (const notebook of notebooks) {
@@ -66,7 +70,8 @@ export function makeExportCommand(): Command {
           const pages = await listSectionPages(graph, section.id);
           for (const page of pages) {
             considered += 1;
-            if (limit && exported >= limit) break;
+            if (limit && selected >= limit) break;
+            selected += 1;
 
             const metadata: OneNotePageMetadata = {
               title: page.title || 'Untitled',
@@ -80,9 +85,19 @@ export function makeExportCommand(): Command {
               oneNoteWebUrl: page.links?.oneNoteWebUrl?.href,
             };
 
+            const existingEntry = findManifestEntry(exportedManifest, page.id);
+            const current = isManifestEntryCurrent(existingEntry, page.lastModifiedDateTime);
+
             if (options.dryRun) {
-              console.log(`[dry-run] ${metadata.sectionPath} / ${metadata.title}`);
-              exported += 1;
+              console.log(`[dry-run] ${current && !options.force ? 'skip unchanged' : 'export'} ${metadata.sectionPath} / ${metadata.title}`);
+              exported += current && !options.force ? 0 : 1;
+              unchanged += current && !options.force ? 1 : 0;
+              continue;
+            }
+
+            if (current && !options.force) {
+              unchanged += 1;
+              console.log(`skipped unchanged ${existingEntry?.outputPath ?? metadata.title}`);
               continue;
             }
 
@@ -116,14 +131,14 @@ export function makeExportCommand(): Command {
             exported += 1;
             console.log(`exported ${outputPath}`);
           }
-          if (limit && exported >= limit) break;
+          if (limit && selected >= limit) break;
         }
-        if (limit && exported >= limit) break;
+        if (limit && selected >= limit) break;
       }
 
       if (!options.dryRun) await writeManifest(outDir, exportedManifest);
       const assetSummary = options.dryRun ? '' : ` Downloaded ${assetCount} asset(s); skipped ${skippedAssetCount}.`;
-      console.log(`${options.dryRun ? 'Would export' : 'Exported'} ${exported} page(s). Considered ${considered} page(s).${assetSummary}`);
+      console.log(`${options.dryRun ? 'Would export' : 'Exported'} ${exported} page(s). Skipped ${unchanged} unchanged. Considered ${considered} page(s).${assetSummary}`);
     });
 }
 
