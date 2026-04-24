@@ -36,5 +36,13 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "homepage": "https://github.com/adamdaum/onenote-md#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/adamdaum/onenote-md.git"
+  },
+  "bugs": {
+    "url": "https://github.com/adamdaum/onenote-md/issues"
   }
 }

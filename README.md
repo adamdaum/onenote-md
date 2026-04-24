@@ -28,7 +28,7 @@ Prototype, but functional:
 ## Quick start
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/adamdaum/onenote-md.git
 cd onenote-md
 npm install
 npm run build
@@ -199,4 +199,4 @@ npm run check
 
 ## License
 
-MIT © Adam Daum
+MIT © Adam Daum. Built by Adam Daum / Weststack, LLC.
