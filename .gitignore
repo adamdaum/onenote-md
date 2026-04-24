@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+exports/
+.DS_Store
+.env
+.env.*
+!.env.example
+.openclaw/
+memory/.dreams/

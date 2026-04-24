@@ -1,0 +1,39 @@
+{
+  "name": "onenote-md",
+  "version": "0.1.0",
+  "description": "Export OneNote pages into clean Markdown for AI-agent memory systems.",
+  "type": "module",
+  "bin": {
+    "onenote-md": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "check": "npm run build && npm test"
+  },
+  "keywords": [
+    "onenote",
+    "markdown",
+    "ai-memory",
+    "gbrain",
+    "openclaw"
+  ],
+  "author": "Adam Daum",
+  "license": "MIT",
+  "dependencies": {
+    "commander": "^12.1.0",
+    "gray-matter": "^4.0.3",
+    "js-yaml": "^4.1.0",
+    "turndown": "^7.2.0"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^22.15.3",
+    "@types/turndown": "^5.0.5",
+    "typescript": "^5.9.3",
+    "vitest": "^2.1.9"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
