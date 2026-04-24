@@ -2,7 +2,12 @@
 
 Prototype CLI for converting Microsoft OneNote content into clean Markdown for AI-agent memory systems like OpenClaw and GBrain.
 
-Current status: local HTML-to-Markdown converter prototype. Microsoft Graph auth/export is the next milestone.
+Current status:
+
+- Local HTML-to-Markdown converter prototype works.
+- Microsoft Graph delegated auth is scaffolded.
+- `list notebooks`, `list sections`, and `list pages` are implemented.
+- Full Graph export/sync is the next milestone.
 
 ## Install
 
@@ -11,7 +16,22 @@ npm install
 npm run build
 ```
 
-## Prototype usage
+## Auth setup
+
+See [`docs/MICROSOFT_AUTH.md`](docs/MICROSOFT_AUTH.md).
+
+Short version:
+
+```bash
+export ONENOTE_MD_CLIENT_ID="<application-client-id>"
+export ONENOTE_MD_TENANT_ID="common" # optional
+
+node dist/cli.js auth login
+node dist/cli.js auth status
+node dist/cli.js list notebooks
+```
+
+## Prototype conversion usage
 
 Convert a saved OneNote-ish HTML page to stdout:
 
@@ -37,8 +57,6 @@ node dist/cli.js convert fixtures/sample-page.html \
 ## Planned commands
 
 ```bash
-onenote-md doctor
-onenote-md list notebooks
 onenote-md export --out ./exports/onenote
 onenote-md export --notebook "Personal" --out ./exports/onenote --preset gbrain
 ```

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { Command } from 'commander';
+import { makeAuthCommand } from './commands/auth.js';
 import { makeConvertCommand } from './commands/convert.js';
 import { makeDoctorCommand } from './commands/doctor.js';
 import { makeExportCommand } from './commands/export.js';
@@ -13,6 +14,7 @@ program
   .version('0.1.0');
 
 program.addCommand(makeDoctorCommand());
+program.addCommand(makeAuthCommand());
 program.addCommand(makeConvertCommand());
 program.addCommand(makeListCommand());
 program.addCommand(makeExportCommand());
