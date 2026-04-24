@@ -18,7 +18,7 @@ npm run build
 
 ## Auth setup
 
-See [`docs/MICROSOFT_AUTH.md`](docs/MICROSOFT_AUTH.md).
+See [`docs/MICROSOFT_AUTH.md`](docs/MICROSOFT_AUTH.md). For GBrain/OpenClaw workflows, see [`docs/GBRAIN_OPENCLAW_WORKFLOW.md`](docs/GBRAIN_OPENCLAW_WORKFLOW.md).
 
 Short version:
 
@@ -81,5 +81,5 @@ Export writes a `manifest.json` alongside the Markdown tree. Re-running `export`
 - Delete/move detection for pages removed or relocated in OneNote.
 - Broader asset handling for embedded files and edge-case OneNote resource URLs.
 - Better filtering by notebook/section name.
-- GBrain/OpenClaw import docs and skill wrapper.
+- Open-source packaging polish: license, examples, release workflow.
 ```
