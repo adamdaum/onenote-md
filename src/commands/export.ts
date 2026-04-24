@@ -2,10 +2,13 @@ import path from 'node:path';
 import { Command } from 'commander';
 import { getAuthConfig } from '../auth/config.js';
 import { convertOneNoteHtmlToMarkdown } from '../convert/htmlToMarkdown.js';
+import { assetRelativePath, extractOneNoteAssetReferences, rewriteAssetSources, type AssetRewrite } from '../convert/assets.js';
 import type { OneNotePageMetadata } from '../convert/types.js';
 import { GraphClient } from '../graph/client.js';
 import { listNotebookSections, listNotebooks, listSectionPages } from '../graph/onenote.js';
 import { getPageHtml } from '../graph/pageContent.js';
+import { downloadGraphResource } from '../graph/resources.js';
+import { writeAsset } from '../output/assets.js';
 import { readManifest, upsertManifestEntry, writeManifest } from '../output/manifest.js';
 import { writeMarkdownPage } from '../output/writeMarkdownTree.js';
 
@@ -17,6 +20,13 @@ interface ExportOptions {
   preset?: 'generic' | 'gbrain';
   limit?: string;
   dryRun?: boolean;
+  includeAssets?: boolean;
+}
+
+interface PendingAsset {
+  originalSrc: string;
+  resourceUrl?: string;
+  filename: string;
 }
 
 export function makeExportCommand(): Command {
@@ -29,6 +39,7 @@ export function makeExportCommand(): Command {
     .option('--preset <preset>', 'Output preset: generic or gbrain', 'generic')
     .option('--limit <count>', 'Maximum pages to export; useful for smoke tests')
     .option('--dry-run', 'List what would be exported without fetching page HTML or writing files')
+    .option('--no-assets', 'Do not download OneNote image/resource assets')
     .action(async (options: ExportOptions) => {
       const outDir = options.out;
       if (!outDir) throw new Error('Missing --out <dir>.');
@@ -42,6 +53,8 @@ export function makeExportCommand(): Command {
       let exportedManifest = manifest;
       let exported = 0;
       let considered = 0;
+      let assetCount = 0;
+      let skippedAssetCount = 0;
 
       const notebooks = await selectNotebooks(graph, options);
       for (const notebook of notebooks) {
@@ -74,8 +87,19 @@ export function makeExportCommand(): Command {
             }
 
             const html = await getPageHtml(config, page.id);
+            const pendingAssets = options.includeAssets === false ? [] : extractOneNoteAssetReferences(html, metadata.title);
             const converted = convertOneNoteHtmlToMarkdown(html, { metadata, preset });
             const outputPath = await writeMarkdownPage({ outDir, metadata, markdown: converted.markdown, preset });
+            const assetResult = await downloadAssets(config, outputPath, pendingAssets);
+            assetCount += assetResult.downloaded;
+            skippedAssetCount += assetResult.skipped;
+            if (assetResult.rewrites.length > 0) {
+              const rewrittenMarkdown = rewriteAssetSources(
+                converted.markdown,
+                assetResult.rewrites,
+              );
+              await writeMarkdownPage({ outDir, metadata, markdown: rewrittenMarkdown, preset });
+            }
             exportedManifest = upsertManifestEntry(exportedManifest, {
               pageId: page.id,
               title: metadata.title,
@@ -98,7 +122,8 @@ export function makeExportCommand(): Command {
       }
 
       if (!options.dryRun) await writeManifest(outDir, exportedManifest);
-      console.log(`${options.dryRun ? 'Would export' : 'Exported'} ${exported} page(s). Considered ${considered} page(s).`);
+      const assetSummary = options.dryRun ? '' : ` Downloaded ${assetCount} asset(s); skipped ${skippedAssetCount}.`;
+      console.log(`${options.dryRun ? 'Would export' : 'Exported'} ${exported} page(s). Considered ${considered} page(s).${assetSummary}`);
     });
 }
 
@@ -107,4 +132,35 @@ async function selectNotebooks(graph: GraphClient, options: ExportOptions) {
   if (options.notebookId) return notebooks.filter((notebook) => notebook.id === options.notebookId);
   if (options.notebook) return notebooks.filter((notebook) => notebook.displayName === options.notebook);
   return notebooks;
+}
+
+
+async function downloadAssets(
+  config: ReturnType<typeof getAuthConfig>,
+  markdownPath: string,
+  pendingAssets: PendingAsset[],
+): Promise<{ downloaded: number; skipped: number; rewrites: AssetRewrite[] }> {
+  let downloaded = 0;
+  let skipped = 0;
+  const rewrites: AssetRewrite[] = [];
+
+  for (const asset of pendingAssets) {
+    if (!asset.resourceUrl) {
+      skipped += 1;
+      continue;
+    }
+
+    try {
+      const resource = await downloadGraphResource(config, asset.resourceUrl);
+      const assetPath = await writeAsset(markdownPath, asset.filename, resource.bytes);
+      const relative = assetRelativePath(markdownPath, assetPath);
+      rewrites.push({ from: asset.originalSrc, to: relative });
+      downloaded += 1;
+    } catch (error: unknown) {
+      skipped += 1;
+      console.warn(`warning: failed to download asset ${asset.originalSrc}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  return { downloaded, skipped, rewrites };
 }

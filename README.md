@@ -7,7 +7,7 @@ Current status:
 - Local HTML-to-Markdown converter prototype works.
 - Microsoft Graph delegated auth is scaffolded.
 - `list notebooks`, `list sections`, and `list pages` are implemented.
-- Graph export to Markdown is implemented for notebooks/sections/pages. Incremental sync and asset download are next milestones.
+- Graph export to Markdown is implemented for notebooks/sections/pages. Image/resource asset download is implemented on a best-effort basis. Incremental sync is the next milestone.
 
 ## Install
 
@@ -63,6 +63,7 @@ node dist/cli.js list notebooks
 node dist/cli.js export --out ./exports/onenote --preset gbrain
 node dist/cli.js export --notebook "Personal" --out ./exports/onenote --preset gbrain
 node dist/cli.js export --section-id "<section-id>" --out ./exports/onenote --preset gbrain
+node dist/cli.js export --out ./exports/onenote --preset gbrain --no-assets
 ```
 
 Smoke-test one page without writing files:
@@ -76,7 +77,7 @@ Export writes a `manifest.json` alongside the Markdown tree.
 ## Planned next work
 
 - Incremental sync/skip unchanged pages.
-- Image/resource download and local Markdown link rewriting.
+- Broader asset handling for embedded files and edge-case OneNote resource URLs.
 - Better filtering by notebook/section name.
 - GBrain/OpenClaw import docs and skill wrapper.
 ```
